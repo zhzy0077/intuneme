@@ -19,8 +19,11 @@ if [ -f /run/host-xauthority ]; then
     export XAUTHORITY=/run/host-xauthority
 fi
 
-# Import into systemd user session so user services (broker) see them
+# Import into systemd user session so user services see them
 systemctl --user import-environment DISPLAY XAUTHORITY PATH NO_AT_BRIDGE GTK_A11Y 2>/dev/null
+# Push DISPLAY into D-Bus daemon's activation environment so D-Bus-activated
+# services (microsoft-identity-broker) inherit it when spawned.
+dbus-update-activation-environment DISPLAY XAUTHORITY 2>/dev/null
 
 # Wayland socket (bind-mounted from host at /run/host-wayland)
 if [ -S /run/host-wayland ]; then
@@ -69,7 +72,9 @@ if [ ! -f "$_keyring_init_marker" ]; then
     touch "$_keyring_init_marker"
     # Restart brokers so they pick up the now-initialized keyring.
     # They start before login and fail with storage_keyring_write_failure.
-    systemctl --user restart microsoft-identity-broker.service 2>/dev/null
+    # The session broker is D-Bus-activated (no systemd unit), so kill it and
+    # let D-Bus re-spawn it on next use with the correct DISPLAY environment.
+    pkill -u "$(id -u)" -f microsoft-identity-broker 2>/dev/null || true
     sudo systemctl restart microsoft-identity-device-broker.service 2>/dev/null
 fi
 

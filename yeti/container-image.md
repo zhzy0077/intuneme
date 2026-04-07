@@ -44,8 +44,9 @@ These are copied directly into the image at the start of the builder stage:
 
 #### Systemd Overrides
 - `microsoft-identity-device-broker.service` — System-level broker override
-- `microsoft-identity-broker.service` (user) — Sets `DISPLAY` from `/etc/intuneme-host-display` marker
 - `intune-agent.timer` (user) — Timer override for compliance check schedule
+
+Note: The session-level `microsoft-identity-broker` is **D-Bus activated** (not a systemd user service). There is no systemd user unit for it — D-Bus daemon spawns it directly via `/usr/share/dbus-1/services/com.microsoft.identity.broker1.service`. `DISPLAY` must be pushed into the D-Bus activation environment via `dbus-update-activation-environment` (done by `intuneme-profile.sh`).
 
 #### Edge Wrapper
 - `/usr/local/bin/microsoft-edge` — Wrapper script that adds `--disable-gpu-sandbox` (nspawn cannot create nested user namespaces) and enables Wayland/WebRTC PipeWire features when `WAYLAND_DISPLAY` is set

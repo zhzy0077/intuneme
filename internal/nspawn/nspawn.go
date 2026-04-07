@@ -219,6 +219,7 @@ if [ -d /run/host-nvidia ]; then
     export __NV_PRIME_RENDER_OFFLOAD=1
     export __GLX_VENDOR_LIBRARY_NAME=nvidia
 fi
+dbus-update-activation-environment DISPLAY XAUTHORITY 2>/dev/null || true
 nohup %s >/dev/null 2>&1 &`,
 		display, uidStr, uidStr, command,
 	)

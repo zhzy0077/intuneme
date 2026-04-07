@@ -155,14 +155,15 @@ The container profile script (`/etc/profile.d/intuneme.sh`, embedded in Go binar
 1. Reads `DISPLAY` from `/etc/intuneme-host-display` (written by `start`), defaults to `:0`
 2. Extends `PATH` with `/opt/microsoft/intune/bin` and `/opt/microsoft/microsoft-azurevpnclient`
 3. Sets `XAUTHORITY=/run/host-xauthority` if bind-mounted
-4. Imports display/audio vars into systemd user session so services see them
+4. Imports display/audio vars into systemd user session and D-Bus activation environment so both systemd services and D-Bus-activated services (e.g. `microsoft-identity-broker`) see them
 5. Detects Wayland (`WAYLAND_DISPLAY`), PipeWire (`PIPEWIRE_REMOTE`), PulseAudio (`PULSE_SERVER`) from `/run/host-*` sockets
 6. Sets `__NV_PRIME_RENDER_OFFLOAD=1` and `__GLX_VENDOR_LIBRARY_NAME=nvidia` when `/run/host-nvidia` exists, and imports them into the systemd user session
 7. On first login per boot (marker at `/tmp/.intuneme-keyring-init-done`):
    - Ensures `~/.local/share/keyrings/default` points to `login`
    - Initializes `gnome-keyring-daemon` with `--replace --unlock --components=secrets,pkcs11`
    - Stores a test secret via `secret-tool` to force default collection creation (without this, `ReadAlias("default")` returns `/` and the broker can't store credentials)
-   - Restarts both `microsoft-identity-broker.service` (user) and `microsoft-identity-device-broker.service` (system) to pick up the initialized keyring
+   - Kills any crashed `microsoft-identity-broker` processes (D-Bus-activated, no systemd unit) so D-Bus re-spawns them with the correct environment
+   - Restarts `microsoft-identity-device-broker.service` (system) to pick up the initialized keyring
 8. Starts `intune-agent.timer` for compliance checks if not already active
 
 ### State Preservation Across Recreate
